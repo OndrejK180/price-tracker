@@ -6,7 +6,9 @@ a sklada z nich vety. Funguje vzdy a nepotrebuje API klic.
 Funkce build_summary() je oddelena od databaze, aby ji mohl pozdeji
 pouzit i Streamlit dashboard.
 """
+import json
 import re
+import sys
 
 import pandas as pd
 
@@ -160,7 +162,127 @@ def build_summary(daily, index_row, hist, baseline_den, okno_dnu=7) -> str:
     return "\n".join(r)
 
 
-def main():
+def _vlny(daily, sloupec, min_podil, max_vln=5):
+    """Největší vlny změn: snapshoty, kde se změnilo aspoň min_podil % produktů.
+
+    Vrací (seznam max_vln největších vln chronologicky, celkový počet vln).
+    Změna mohla nastat kdykoli mezi 'od' a 'do', přesné datum neznáme.
+    """
+    podil = daily[sloupec].fillna(0) * 100 / daily["produktu"]
+    vyber = daily[(podil >= min_podil) & daily["od"].notna()]
+    celkem = len(vyber)
+    vyber = vyber.nlargest(max_vln, sloupec).sort_values("den")
+    vlny = [
+        {
+            "od": r["od"].strftime("%Y-%m-%d"),
+            "do": r["den"].strftime("%Y-%m-%d"),
+            "produktu": int(r[sloupec]),
+        }
+        for _, r in vyber.iterrows()
+    ]
+    return vlny, celkem
+
+
+def build_facts(daily, index_row, hist, baseline_den, min_podil=10) -> dict:
+    """Fakta pro AI modul (klíče odpovídají POVINNE_KLICE v ai_insights.py)."""
+    daily = daily.copy()
+    daily["den"] = pd.to_datetime(daily["den"])
+    daily = daily.sort_values("den").reset_index(drop=True)
+    daily["od"] = daily["den"].shift(1)
+    hist = hist.copy()
+    hist["den"] = pd.to_datetime(hist["den"])
+
+    posledni = daily.iloc[-1]
+
+    dny = sorted(hist["den"].unique())
+    if len(dny) > 1:
+        ted = set(hist.loc[hist["den"] == dny[-1], "product_id"])
+        pred = set(hist.loc[hist["den"] == dny[-2], "product_id"])
+        sortiment = {"pribylo": len(ted - pred), "ubylo": len(pred - ted)}
+    else:
+        sortiment = {"pribylo": None, "ubylo": None}
+
+    vlny_zl, celkem_zl = _vlny(daily, "zlevnilo", min_podil)
+    vlny_zd, celkem_zd = _vlny(daily, "zdrazilo", min_podil)
+
+    return {
+        "datum": posledni["den"].strftime("%Y-%m-%d"),
+        "pocet_produktu": int(posledni["produktu"]),
+        "index": {
+            "zaklad_den": pd.Timestamp(baseline_den).strftime("%Y-%m-%d"),
+            "prumer": round(float(index_row["index_prum"]), 1),
+            "median": round(float(index_row["index_median"]), 1),
+            "porovnavano_produktu": int(index_row["produktu"]),
+        },
+        "okno_od": daily["den"].min().strftime("%Y-%m-%d"),
+        "vlny_zlevneni": vlny_zl,
+        "vln_zlevneni_celkem": celkem_zl,
+        "vlny_zdrazeni": vlny_zd,
+        "vln_zdrazeni_celkem": celkem_zd,
+        "sortiment": sortiment,
+    }
+
+def _vlny(daily, sloupec, min_podil, max_vln=5):
+    """Největší vlny změn: snapshoty, kde se změnilo aspoň min_podil % produktů.
+
+    Vrací (seznam max_vln největších vln chronologicky, celkový počet vln).
+    Změna mohla nastat kdykoli mezi 'od' a 'do', přesné datum neznáme.
+    """
+    podil = daily[sloupec].fillna(0) * 100 / daily["produktu"]
+    vyber = daily[(podil >= min_podil) & daily["od"].notna()]
+    celkem = len(vyber)
+    vyber = vyber.nlargest(max_vln, sloupec).sort_values("den")
+    vlny = [
+        {
+            "od": r["od"].strftime("%Y-%m-%d"),
+            "do": r["den"].strftime("%Y-%m-%d"),
+            "produktu": int(r[sloupec]),
+        }
+        for _, r in vyber.iterrows()
+    ]
+    return vlny, celkem
+
+
+def build_facts(daily, index_row, hist, baseline_den, min_podil=10) -> dict:
+    """Fakta pro AI modul (klíče odpovídají POVINNE_KLICE v ai_insights.py)."""
+    daily = daily.copy()
+    daily["den"] = pd.to_datetime(daily["den"])
+    daily = daily.sort_values("den").reset_index(drop=True)
+    daily["od"] = daily["den"].shift(1)
+    hist = hist.copy()
+    hist["den"] = pd.to_datetime(hist["den"])
+
+    posledni = daily.iloc[-1]
+
+    dny = sorted(hist["den"].unique())
+    if len(dny) > 1:
+        ted = set(hist.loc[hist["den"] == dny[-1], "product_id"])
+        pred = set(hist.loc[hist["den"] == dny[-2], "product_id"])
+        sortiment = {"pribylo": len(ted - pred), "ubylo": len(pred - ted)}
+    else:
+        sortiment = {"pribylo": None, "ubylo": None}
+
+    vlny_zl, celkem_zl = _vlny(daily, "zlevnilo", min_podil)
+    vlny_zd, celkem_zd = _vlny(daily, "zdrazilo", min_podil)
+
+    return {
+        "datum": posledni["den"].strftime("%Y-%m-%d"),
+        "pocet_produktu": int(posledni["produktu"]),
+        "index": {
+            "zaklad_den": pd.Timestamp(baseline_den).strftime("%Y-%m-%d"),
+            "prumer": round(float(index_row["index_prum"]), 1),
+            "median": round(float(index_row["index_median"]), 1),
+            "porovnavano_produktu": int(index_row["produktu"]),
+        },
+        "okno_od": daily["den"].min().strftime("%Y-%m-%d"),
+        "vlny_zlevneni": vlny_zl,
+        "vln_zlevneni_celkem": celkem_zl,
+        "vlny_zdrazeni": vlny_zd,
+        "vln_zdrazeni_celkem": celkem_zd,
+        "sortiment": sortiment,
+    }
+
+def load_data():
     from sqlalchemy import text
 
     from db import get_engine
@@ -183,6 +305,16 @@ def main():
             ),
             conn,
         )
+    return daily, index_row, baseline, hist
+
+
+def main():
+    daily, index_row, baseline, hist = load_data()
+
+    if "--facts" in sys.argv:
+        facts = build_facts(daily, index_row, hist, baseline)
+        print(json.dumps(facts, ensure_ascii=False, indent=2))
+        return
 
     summary = build_summary(daily, index_row, hist, baseline)
     print(summary)

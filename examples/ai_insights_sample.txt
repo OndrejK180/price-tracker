@@ -1,11 +1,13 @@
 UKÁZKA: takto by mohl vypadat výstup modulu ai_insights.py.
-Text je napsán ručně podle promptu a ukázkových dat, NEVZNIKL voláním API.
+Text je napsán ručně podle promptu a skutečných faktů z 30. 11. 2026,
+NEVZNIKL voláním API.
 
-Ke dni 24. 11. 2026 sledujeme 107 produktů. Oproti prvnímu dni sledování
-(10. 10. 2026) jsou stejné produkty (porovnáno 95) v průměru o 21,6 % levnější
-a mediánově o 25,7 % levnější. Data ukazují čtyři období, kdy zlevnilo více
-produktů najednou: 3.-6. 11. (109 produktů), 20.-21. 11. (40), 21.-22. 11. (16)
-a 22.-23. 11. (55). Přesné dny změn neznáme, vždy jde o rozmezí mezi dvěma
-snapshoty. V posledním snapshotu ubylo z nabídky 10 produktů, žádný nepřibyl;
-tento údaj se neprojevuje v like-for-like indexu. Příčiny změn cen z dat určit
-nelze.
+Ke dni 30. 11. 2026 sledujeme 103 produktů. Cenový index stejných produktů
+(porovnáno 94, základ 10. 10. 2026 = 100) je 78,0 podle průměru a 73,8 podle
+mediánu. Od 20. 10. 2026 data ukazují 9 období, kdy zlevnilo více produktů
+najednou. Největší z nich: 1.-2. 11. (50 produktů), 3.-6. 11. (109),
+15.-16. 11. (42), 19.-20. 11. (40) a 22.-23. 11. (66). Přesné dny změn
+neznáme, vždy jde o rozmezí mezi dvěma snapshoty. V tomto období data
+neobsahují žádné vlny zdražení. V posledním snapshotu přibylo 6 produktů a
+ubylo 7; do like-for-like indexu se sortiment nepromítá. Příčiny změn cen
+z dat určit nelze.
