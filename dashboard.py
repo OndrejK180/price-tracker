@@ -29,6 +29,17 @@ daily = nacti("SELECT * FROM v_daily_summary ORDER BY den")
 posledni = idx.iloc[-1]
 predchozi = idx.iloc[-2]
 snapshot = daily.iloc[-1]
+PRAH_DNI = 3  # po kolika dnech bez snapshotu se zobrazí upozornění
+
+dnes = pd.Timestamp.now(tz="Europe/Prague").tz_localize(None).normalize()
+posledni_den = pd.Timestamp(daily["den"].max())
+stari_dnu = (dnes - posledni_den).days
+if stari_dnu > PRAH_DNI:
+    st.warning(
+        f"Poslední snapshot je z {posledni_den.day}. {posledni_den.month}. {posledni_den.year} "
+        f"(před {stari_dnu} dny). Sběr dat běží na lokálním počítači a nemusí být spuštěn "
+        "každý den, údaje proto nemusí odpovídat aktuálním cenám."
+    )
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Sledovaných produktů", int(snapshot["produktu"]))
