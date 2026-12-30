@@ -93,7 +93,7 @@ referencni = (
     .mark_rule(strokeDash=[4, 4], color="gray")
     .encode(y="y:Q")
 )
-st.altair_chart(cara + referencni, use_container_width=True)
+st.altair_chart(cara + referencni, width="stretch")
 st.caption(
     "Index počítá jen produkty, které existovaly od prvního dne (100 = 10. 10. 2026). "
     "Osa y nezačíná na nule, aby byly vidět menší změny. "
@@ -140,10 +140,10 @@ sloupce = (
     )
 )
 nula = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(color="gray").encode(y="y:Q")
-st.altair_chart(sloupce + nula, use_container_width=True)
+st.altair_chart(sloupce + nula, width="stretch")
 st.caption(
     "Sloupec patří ke dni druhého snapshotu a počítá produkty, jejichž cena se změnila "
-    "oproti předchozímu snapshotu (najetím myši uvidíš rozmezí). "
+    "oproti naposledy zachycené ceně (najetím myši uvidíš rozmezí). "
     "Přesný den změny neznáme. Příčiny změn z dat určit nelze."
 )
 
