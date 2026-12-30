@@ -75,7 +75,7 @@ def build_summary(daily, index_row, hist, baseline_den, okno_dnu=7) -> str:
     if len(daily) > 1:
         odstup = (daily.iloc[0]["den"] - daily.iloc[1]["den"]).days
         r.append(
-            f"Oproti předchozímu snapshotu (odstup {odstup} d): "
+            f"Oproti naposledy zachycené ceně (předchozí snapshot před {odstup} d): "
             f"zdražilo {int(posledni['zdrazilo'])}, "
             f"zlevnilo {int(posledni['zlevnilo'])}, "
             f"beze změny {int(posledni['beze_zmeny'])}."
